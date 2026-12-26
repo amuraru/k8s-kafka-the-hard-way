@@ -1,0 +1,85 @@
+# Makes the kind `standard` StorageClass enforce the size of each PVC.
+#
+# kind's local-path provisioner only creates a directory, so a 1Gi PVC can fill the whole Docker disk. With these
+# scripts, each PVC is an ext4 filesystem in a sparse file of the requested size. Writes fail with "No space left on
+# device" when it is full. Volumes that exist already do not change.
+#
+# The helper pod is privileged and runs the ext4 tools of the kind node. Use this only in a local test cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: local-path-config
+  namespace: local-path-storage
+data:
+  config.json: |-
+    {
+      "nodePathMap": [
+        {
+          "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+          "paths": ["/var/local-path-provisioner"]
+        }
+      ]
+    }
+  setup: |-
+    #!/bin/sh
+    set -eu
+    nsenter -t 1 -m -- /bin/bash -s -- "$VOL_DIR" "$VOL_SIZE_BYTES" <<'NODE'
+    set -euo pipefail
+    dir=$1 size=$2 image=$1.img
+    exec 9>/run/local-path-size-limits.lock
+    flock 9
+    # A kind node has only the loop devices that existed when it started.
+    # The tmpfiles entry creates them again before the filesystems are mounted at boot.
+    conf=/etc/tmpfiles.d/local-path-loop.conf
+    if [ ! -e "$conf" ]; then
+      for i in $(seq 0 255); do echo "b /dev/loop$i 0660 root disk - 7:$i"; done >"$conf"
+    fi
+    systemd-tmpfiles --create "$conf"
+
+    mkdir -p "$dir"
+    if ! mountpoint -q "$dir"; then
+      rm -f "$image"
+      truncate -s "$size" "$image"
+      mkfs.ext4 -q -F -m 0 "$image"
+      # Mount through fstab, so that the volume is back before kubelet starts when the node restarts.
+      # Without "nofail", a missing volume stops the node instead of giving the pod an empty directory.
+      grep -qF " $dir ext4 " /etc/fstab || echo "$image $dir ext4 loop,discard 0 0" >>/etc/fstab
+      mount "$dir"
+      rmdir "$dir/lost+found"
+      chmod 0777 "$dir"
+    fi
+    NODE
+  teardown: |-
+    #!/bin/sh
+    set -eu
+    nsenter -t 1 -m -- /bin/bash -s -- "$VOL_DIR" <<'NODE'
+    set -euo pipefail
+    dir=$1
+    exec 9>/run/local-path-size-limits.lock
+    flock 9
+    # A volume from before the size limits is a plain directory.
+    if mountpoint -q "$dir"; then umount "$dir"; fi
+    # /etc/fstab is a plain file in the node, keep it in place.
+    entries=$(grep -vF " $dir ext4 " /etc/fstab || true)
+    echo "$entries" >/etc/fstab
+    rm -rf "$dir" "$dir.img"
+    NODE
+  helperPod.yaml: |-
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: helper-pod
+    spec:
+      hostPID: true
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+        - operator: Exists
+          effect: NoExecute
+      containers:
+      - name: helper-pod
+        image: docker.io/library/busybox:1.37.0
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          privileged: true

@@ -11,6 +11,7 @@
     - [Start k8s kind cluster](#start-k8s-kind-cluster)
     - [Access k8s](#access-k8s)
   - [Emulate multi-az nodes](#emulate-multi-az-nodes)
+  - [Enforce PVC sizes](#enforce-pvc-sizes)
 - [BanzaiCloud KOperator](#banzaicloud-koperator)
   - [Install pre-reqs](#install-pre-reqs)
     - [Install `cert-manager`](#install-cert-manager)
@@ -81,7 +82,7 @@ Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 
 
 ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261118`. KOperator stays on its latest stable release, 0.32.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
 
-For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage; PVC sizes do not enforce disk quotas, so monitor actual Docker disk usage.
+For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
 `monitoring-values.yaml` pins the single Grafana replica to `kafka-worker4` so its image needs to be preloaded only on that worker. Other required setup images are preloaded on all seven kind nodes. If you change Grafana's placement, preload its image on the newly eligible nodes before changing the selector.
 
@@ -190,6 +191,34 @@ kubectl label nodes kafka-worker5 kafka-worker6 topology.kubernetes.io/zone=az3
 
 # check
 kubectl get nodes --label-columns topology.kubernetes.io/region,topology.kubernetes.io/zone
+```
+
+## Enforce PVC sizes
+
+By default, kind ignores the size of a PVC: a broker with a 1 GiB PVC can fill the whole Docker disk.
+`storage-size-limits.yaml` changes the `standard` StorageClass, so that each new volume is an ext4 filesystem of the requested size.
+A full volume fails with `No space left on device`, as on a real disk. Volumes come back when a node restarts.
+
+Apply it before you create any PVC. Existing volumes do not change.
+
+```bash
+kubectl --context kind-kafka apply -f storage-size-limits.yaml
+# The helper pod is privileged, which the provisioner must allow. This also loads the new configuration.
+kubectl --context kind-kafka -n local-path-storage set env deployment/local-path-provisioner ALLOW_UNSAFE_HELPER_POD_TEMPLATE=true
+kubectl --context kind-kafka -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s
+
+# check: a 64Mi PVC must stop at its size
+tests/test_pvc_size_limit.sh kind-kafka
+```
+
+- The usable size is a little smaller than the PVC, because ext4 needs some of it.
+- Any PVC size works, for example `storage: 5Gi` in `simplekafkacluster.yaml`. Set it before you create the Kafka cluster.
+- An existing PVC cannot grow: Kubernetes rejects the change, and KOperator then keeps failing to update that broker. To change the size, create the cluster again.
+- To get `kubelet_volume_stats_*` metrics for new volumes, also run the command below.
+  Do not combine it with `kafkacluster-prometheus-autoscale.yaml` and 1 GiB PVCs: `RemainingDiskSpaceLow` fires below 1 GB of free space, so it would add a disk to every broker.
+
+```bash
+kubectl --context kind-kafka annotate storageclass standard defaultVolumeType=local
 ```
 
 
@@ -535,7 +564,7 @@ Its defaults select the local `kafka` namespace and cluster, and ZooKeeper panel
 
 Local monitoring limitations:
 
-- The kind local-path provisioner does not expose `kubelet_volume_stats_*` for these PVCs. The dashboard therefore shows KMinion replica-log bytes and requested PVC capacity, clearly labeled as requests rather than quotas or physical free space. Indexes and other files are not included. `RemainingDiskSpaceLow` still has no volume-stat data; check actual disk usage separately. An error-free rule evaluation does not establish disk-based autoscaling.
+- By default, the kind local-path provisioner does not expose `kubelet_volume_stats_*` for these PVCs. See [Enforce PVC sizes](#enforce-pvc-sizes) to turn them on. The dashboard therefore shows KMinion replica-log bytes and requested PVC capacity, clearly labeled as requests rather than quotas or physical free space. Indexes and other files are not included. `RemainingDiskSpaceLow` still has no volume-stat data; check actual disk usage separately. An error-free rule evaluation does not establish disk-based autoscaling.
 - Default kind metrics listeners for the controller manager, scheduler, etcd, and kube-proxy are loopback-only. The monitoring chart's corresponding targets remain unreachable until those listeners are reconfigured. Kafka, Cruise Control, and ZooKeeper scraping does not depend on them.
 - Envoy, Adobe IMS, and assignment-aware orphan-replica telemetry are not installed. Their panels explicitly show `Not configured`, with original queries retained but not executed, instead of implying a healthy zero or showing an unexplained empty graph. KMinion scrape health is not an external end-to-end availability probe.
 
@@ -625,8 +654,12 @@ kubectl run kafka-topics --rm -i --tty=true \
 --bootstrap-server kafka-headless:29092 \
 --topic perf_topic \
 --replica-assignment 101:201:301,102:202:302,101:201:301,102:202:302,101:201:301,102:202:302,101:201:301,102:202:302,101:201:301,102:202:302,101:201:301,102:202:302 \
+--config retention.bytes=33554432 \
+--config segment.bytes=16777216 \
 --create
 ```
+
+The two `--config` lines keep the topic small enough for 1 GiB volumes: Kafka keeps about 50 MB for each partition, and each broker holds 6 partitions of this topic.
 
 #### Set custom topic retention period
 
@@ -655,6 +688,9 @@ kubectl run kafka-topics --rm -i --tty=true \
 
 #### Start Producer perf test
 
+The test writes 600 MB in 5 minutes, which is 300 MB on each broker. With the topic settings from [Create topic](#create-topic), you can repeat it without filling 1 GiB volumes.
+Kafka deletes old data only every 5 minutes, so a higher `--throughput` or `--num-records` can still fill them. Each broker gets half of what you write (3 replicas on 6 brokers). Create the cluster with larger PVCs for a bigger test.
+
 ```bash
 kubectl run kafka-producer-topic \
 --image=ghcr.io/adobe/koperator/kafka:2.13-3.9.2-jdk21.0.13.1 \
@@ -663,8 +699,8 @@ kubectl run kafka-producer-topic \
 --producer-props bootstrap.servers=kafka-headless:29092 acks=all \
 --topic perf_topic \
 --record-size 1000 \
---throughput 29000 \
---num-records 21100000000
+--throughput 2000 \
+--num-records 600000
 ```
 
 #### Start Consumer perf test
