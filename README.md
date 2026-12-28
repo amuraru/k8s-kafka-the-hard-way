@@ -65,7 +65,7 @@ Release pins checked on 2026-11-27:
 | [Helm](https://github.com/helm/helm/releases/tag/v4.3.2) | 4.3.2 |
 | Kubernetes (kind node image) | 1.36.4 |
 | [cert-manager](https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3) | 1.21.3 |
-| [ZooKeeper operator](https://github.com/adobe/zookeeper-operator/releases/tag/0.2.15-adobe-20261118) | 0.2.15-adobe-20261118 |
+| [ZooKeeper operator](https://github.com/adobe/zookeeper-operator/releases/tag/0.2.15-adobe-20261228) | 0.2.15-adobe-20261228 |
 | ZooKeeper | 3.9.7 |
 | [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-94.1.0) | 94.1.0 (Prometheus Operator 0.95.2) |
 | Prometheus (bundled with monitoring chart) | 3.16.0 |
@@ -80,7 +80,7 @@ Release pins checked on 2026-11-27:
 
 Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.36.4 is the newest kind 0.33.0 image within cert-manager 1.21's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
 
-ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261118`. KOperator stays on its latest stable release, 0.32.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
+ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.32.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
 
 For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
@@ -251,13 +251,13 @@ Make sure you use **Helm 4**.
 
 ```sh
 kubectl create ns zookeeper
-kubectl apply --server-side -f https://raw.githubusercontent.com/adobe/zookeeper-operator/0.2.15-adobe-20261118/config/crd/bases/zookeeper.pravega.io_zookeeperclusters.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/adobe/zookeeper-operator/0.2.15-adobe-20261228/config/crd/bases/zookeeper.pravega.io_zookeeperclusters.yaml
 
 helm install zookeeper-operator --namespace=zookeeper \
 --set crd.create=false \
 --set image.repository='ghcr.io/adobe/zookeeper-operator' \
---set image.tag='0.2.15-adobe-20261118' \
---version 0.2.15-adobe-20261118 \
+--set image.tag='0.2.15-adobe-20261228' \
+--version 0.2.15-adobe-20261228 \
 oci://ghcr.io/adobe/helm-charts/zookeeper-operator
 ```
 
@@ -275,7 +275,7 @@ spec:
   image:
     repository: ghcr.io/adobe/zookeeper-operator/zookeeper
     # renovate: datasource=docker depName=ghcr.io/adobe/zookeeper-operator/zookeeper
-    tag: 3.9.7-0.2.15-adobe-20261118
+    tag: 3.9.7-0.2.15-adobe-20261228
     pullPolicy: IfNotPresent
   config:
     initLimit: 10
@@ -608,7 +608,7 @@ After pulling the pinned image, select the manifest for the Docker VM's architec
 This example uses ARM64. Set `platform=linux/amd64` for an Intel or AMD VM.
 
 ```sh
-image=ghcr.io/adobe/zookeeper-operator/zookeeper:3.9.7-0.2.15-adobe-20261118
+image=ghcr.io/adobe/zookeeper-operator/zookeeper:3.9.7-0.2.15-adobe-20261228
 platform=linux/arm64
 digest=$(docker image inspect --platform "$platform" --format '{{.Descriptor.Digest}}' "$image")
 docker pull --platform "$platform" "${image%:*}@$digest"
