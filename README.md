@@ -75,7 +75,7 @@ Renovate keeps these versions up to date:
 | KOperator metrics auth proxy | 0.23.1 |
 | [Adobe KMinion image and chart](https://github.com/adobe/kminion/releases/tag/2.4.2-adobe-20261212) | 2.4.2-adobe-20261212 |
 | [Kafka image](https://github.com/adobe/koperator/releases/tag/kafka-2.13-3.9.2-jdk21.0.13.1) | 2.13-3.9.2-jdk21.0.13.1 |
-| [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261228) | 3.1.0-adbe-20261228 |
+| [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261229) | 3.1.0-adbe-20261229 |
 | [JMX Exporter](https://github.com/prometheus/jmx_exporter/releases/tag/1.7.0) | 1.7.0 |
 
 Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.22's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
