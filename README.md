@@ -57,7 +57,7 @@ This is a quick tutorial on how to run [the fine piece BanzaiCloud Kafka-Operato
 
 ## Software versions
 
-Release pins checked on 2026-11-27:
+Renovate keeps these versions up to date:
 
 | Component | Version |
 | --- | --- |
@@ -68,8 +68,8 @@ Release pins checked on 2026-11-27:
 | [ZooKeeper operator](https://github.com/adobe/zookeeper-operator/releases/tag/0.2.15-adobe-20261228) | 0.2.15-adobe-20261228 |
 | ZooKeeper | 3.9.7 |
 | [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.1) | 96.11.1 (Prometheus Operator 0.96.0) |
-| Prometheus (bundled with monitoring chart) | 3.16.0 |
-| Grafana (bundled with monitoring chart) | 13.3.2 |
+| Prometheus (bundled with monitoring chart) | 3.17.0 |
+| Grafana (bundled with monitoring chart) | 13.4.1 |
 | Alertmanager (bundled with monitoring chart) | 0.35.1 |
 | [KOperator](https://github.com/adobe/koperator/releases/tag/0.34.0) | 0.34.0 |
 | KOperator metrics auth proxy | 0.23.1 |
@@ -78,9 +78,9 @@ Release pins checked on 2026-11-27:
 | [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261228) | 3.1.0-adbe-20261228 |
 | [JMX Exporter](https://github.com/prometheus/jmx_exporter/releases/tag/1.7.0) | 1.7.0 |
 
-Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.21's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
+Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.22's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
 
-ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.34.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
+ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.34.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The KOperator install command selects metrics auth proxy 0.23.1.
 
 For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
@@ -511,8 +511,8 @@ python3 -B -m unittest discover -s tests -v
 Run the Kafka smoke test before enabling these rules. The monitoring values route scaling alerts
 to `http://kafka-operator-alertmanager.kafka.svc:9001/`, the alert receiver installed by the
 pinned KOperator chart. The rules must have `release: monitoring` so Prometheus selects them.
-The webhook's custom `payload` sends the flat alert array expected by KOperator 0.32.0;
-Alertmanager's default webhook envelope is not compatible with that receiver.
+The webhook's custom `payload` sends a flat alert array. Since version 0.34.0, KOperator also
+accepts Alertmanager's default webhook envelope.
 Do not deliberately trigger scaling or run the performance tests without checking disk capacity.
 
 Leave `cruiseControlConfig.capacityConfig` unset so KOperator generates per-broker disk,
@@ -537,11 +537,15 @@ manual CPU/network estimates with KOperator's generated capacities. Removing a d
 requires another disk on that broker to receive its replicas.
 
 Known caveat with the pinned sample rules/operator: background broker requests can exceed the
-sample overload threshold even without client traffic. A `PartitionCountLow` alert without
-`brokerId` can also hit KOperator 0.32.0's failing fallback broker-selection path. Successful
-webhook delivery alone does not validate scale-up/down command execution. Inspect operator
-logs and current broker assignments before relying on these rules; do not remove an
-automatically added broker or its PVC without checking for data and obtaining approval.
+sample overload threshold even without client traffic. Successful webhook delivery alone does not
+validate scale-up/down command execution. Inspect operator logs and current broker assignments
+before relying on these rules; do not remove an automatically added broker or its PVC without
+checking for data and obtaining approval.
+
+**Warning: the sample `PartitionCountLow` rule removes a broker.** It fires when any broker has
+fewer than 5 partitions for 3 minutes, for example a broker that was just added. The alert has no
+`brokerId`, so KOperator (since 0.34.0) removes the broker with the fewest partition replicas from
+the KafkaCluster. Delete this rule from the manifest if you do not want automatic scale-down.
 
 ```sh
 kubectl apply -n kafka \
