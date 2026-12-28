@@ -15,6 +15,14 @@
       "transformTemplates": [
         "{\"releases\": [$distinct(entries.\"kube-prometheus-stack\".$replace(appVersion, \"v\", \"\")).{\"version\": $}]}"
       ]
+    },
+    "kube-prometheus-stack-images": {
+      "description": "The images in the latest released kube-prometheus-stack chart, subcharts included. Each version is an image reference, so extractVersion selects the component",
+      "defaultRegistryUrlTemplate": "https://artifacthub.io/api/v1/packages/helm/prometheus-community/kube-prometheus-stack",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [containers_images.{\"version\": image}]}"
+      ]
     }
   },
   "customManagers": [
@@ -95,6 +103,20 @@
     },
     {
       "customType": "regex",
+      "description": "cert-manager minor version in the Kubernetes support note",
+      "managerFilePatterns": [
+        "/\\.(md|ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "within cert-manager (?<currentValue>\\d+\\.\\d+)'s"
+      ],
+      "depNameTemplate": "cert-manager minor",
+      "packageNameTemplate": "quay.io/jetstack/cert-manager-controller",
+      "datasourceTemplate": "docker",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+)\\.\\d+$"
+    },
+    {
+      "customType": "regex",
       "description": "ZooKeeper operator: CRD, image and chart. A release publishes the chart last, so the images exist when it does",
       "managerFilePatterns": [
         "/\\.(md|ya?ml|sh)$/"
@@ -160,6 +182,45 @@
       ],
       "depNameTemplate": "prometheus-operator",
       "datasourceTemplate": "custom.kube-prometheus-stack-operator"
+    },
+    {
+      "customType": "regex",
+      "description": "Prometheus bundled with the monitoring chart",
+      "managerFilePatterns": [
+        "/\\.(md|ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "\\| Prometheus \\(bundled with monitoring chart\\) \\| (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "prometheus (bundled)",
+      "datasourceTemplate": "custom.kube-prometheus-stack-images",
+      "extractVersionTemplate": "^quay\\.io/prometheus/prometheus:v?(?<version>\\d+\\.\\d+\\.\\d+)"
+    },
+    {
+      "customType": "regex",
+      "description": "Grafana bundled with the monitoring chart",
+      "managerFilePatterns": [
+        "/\\.(md|ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "\\| Grafana \\(bundled with monitoring chart\\) \\| (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "grafana (bundled)",
+      "datasourceTemplate": "custom.kube-prometheus-stack-images",
+      "extractVersionTemplate": "^docker\\.io/grafana/grafana:v?(?<version>\\d+\\.\\d+\\.\\d+)"
+    },
+    {
+      "customType": "regex",
+      "description": "Alertmanager bundled with the monitoring chart",
+      "managerFilePatterns": [
+        "/\\.(md|ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "\\| Alertmanager \\(bundled with monitoring chart\\) \\| (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "alertmanager (bundled)",
+      "datasourceTemplate": "custom.kube-prometheus-stack-images",
+      "extractVersionTemplate": "^quay\\.io/prometheus/alertmanager:v?(?<version>\\d+\\.\\d+\\.\\d+)"
     },
     {
       "customType": "regex",
@@ -262,22 +323,11 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-\\d+\\.\\d+\\.\\d+-adobe-(?<build>\\d+)$"
     },
     {
-      "description": "<scala>-<kafka>-jdk<jdk>. Stay on Kafka 3: Kafka 4 has no ZooKeeper mode",
+      "description": "2.13-3.<minor>.<patch>-jdk<jdk>. Only Kafka 3, because Kafka 4 has no ZooKeeper mode",
       "matchDepNames": [
         "ghcr.io/adobe/koperator/kafka"
       ],
-      "versioning": "regex:^2\\.13-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-jdk21\\.0\\.(?<build>\\d+)(?:\\.(?<revision>\\d+))?$",
-      "allowedVersions": "/^2\\.13-3\\./"
-    },
-    {
-      "description": "The CRDs must match the chart",
-      "matchDepNames": [
-        "kube-prometheus-stack",
-        "prometheus-operator"
-      ],
-      "prBodyNotes": [
-        "Update by hand: the bundled Prometheus, Grafana, Alertmanager and Grafana sidecar versions in `README.md`."
-      ]
+      "versioning": "regex:^2\\.13-3\\.(?<major>\\d+)\\.(?<minor>\\d+)-jdk(?<patch>\\d+)\\.0\\.(?<build>\\d+)(?:\\.(?<revision>\\d+))?$"
     },
     {
       "description": "Node images are built for a kind release",
@@ -287,22 +337,6 @@
       ],
       "prBodyNotes": [
         "Check that the kind release supports this node image, and that cert-manager supports this Kubernetes version."
-      ]
-    },
-    {
-      "matchDepNames": [
-        "cert-manager/cert-manager"
-      ],
-      "prBodyNotes": [
-        "Update by hand: the cert-manager minor version in the Kubernetes support note in `README.md`."
-      ]
-    },
-    {
-      "matchDepNames": [
-        "ghcr.io/adobe/helm-charts/kafka-operator"
-      ],
-      "prBodyNotes": [
-        "`README.md` and `monitoring-values.yaml` describe behavior of a specific KOperator version. Check if these notes are still correct."
       ]
     }
   ]

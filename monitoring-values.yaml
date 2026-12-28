@@ -28,5 +28,5 @@ alertmanager:
         webhook_configs:
           - url: http://kafka-operator-alertmanager.kafka.svc:9001/
             send_resolved: true
-            # KOperator 0.32.0 expects []model.Alert, not Alertmanager's default envelope.
+            # A flat alert array. KOperator accepts Alertmanager's default envelope only since 0.34.0.
             payload: '{{ .Alerts | toJson }}'
