@@ -56,7 +56,7 @@
 2. Apply the region and zone labels from the README.
    Check that each of the three zones contains two workers.
    Apply the README's "Enforce PVC sizes" section before any workload creates a PVC.
-   Preload `docker.io/library/busybox:1.37.0` on every node first, then check that `tests/test_pvc_size_limit.sh` passes.
+   Preload `docker.io/library/busybox:1.38.0` on every node first, then check that `tests/test_pvc_size_limit.sh` passes.
    Before installing workloads, preload all images required by the setup into kind:
    - Pull the exact pinned image references for the Docker host's architecture. Do not substitute `latest`.
    - Reuse matching local images and images already present in kind instead of downloading them again.

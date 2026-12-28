@@ -28,7 +28,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: writer
-      image: docker.io/library/busybox:1.37.0
+      image: docker.io/library/busybox:1.38.0
       # Writing 40 MiB must work, 100 MiB more must not.
       command:
         - sh

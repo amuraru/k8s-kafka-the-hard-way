@@ -62,25 +62,25 @@ Release pins checked on 2026-11-27:
 | Component | Version |
 | --- | --- |
 | [kind](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) | 0.33.0 |
-| [Helm](https://github.com/helm/helm/releases/tag/v4.3.2) | 4.3.2 |
-| Kubernetes (kind node image) | 1.36.4 |
-| [cert-manager](https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3) | 1.21.3 |
+| [Helm](https://github.com/helm/helm/releases/tag/v4.3.3) | 4.3.3 |
+| Kubernetes (kind node image) | 1.37.0 |
+| [cert-manager](https://github.com/cert-manager/cert-manager/releases/tag/v1.22.0) | 1.22.0 |
 | [ZooKeeper operator](https://github.com/adobe/zookeeper-operator/releases/tag/0.2.15-adobe-20261228) | 0.2.15-adobe-20261228 |
 | ZooKeeper | 3.9.7 |
-| [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-94.1.0) | 94.1.0 (Prometheus Operator 0.95.2) |
+| [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.1) | 96.11.1 (Prometheus Operator 0.96.0) |
 | Prometheus (bundled with monitoring chart) | 3.16.0 |
 | Grafana (bundled with monitoring chart) | 13.3.2 |
 | Alertmanager (bundled with monitoring chart) | 0.35.1 |
-| [KOperator](https://github.com/adobe/koperator/releases/tag/0.32.0) | 0.32.0 |
+| [KOperator](https://github.com/adobe/koperator/releases/tag/0.34.0) | 0.34.0 |
 | KOperator metrics auth proxy | 0.23.1 |
-| [Adobe KMinion image and chart](https://github.com/adobe/kminion/releases/tag/2.4.2-adobe-20261102) | 2.4.2-adobe-20261102 |
+| [Adobe KMinion image and chart](https://github.com/adobe/kminion/releases/tag/2.4.2-adobe-20261212) | 2.4.2-adobe-20261212 |
 | [Kafka image](https://github.com/adobe/koperator/releases/tag/kafka-2.13-3.9.2-jdk21.0.13.1) | 2.13-3.9.2-jdk21.0.13.1 |
-| [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261118) | 3.1.0-adbe-20261118 |
+| [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261228) | 3.1.0-adbe-20261228 |
 | [JMX Exporter](https://github.com/prometheus/jmx_exporter/releases/tag/1.7.0) | 1.7.0 |
 
-Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.36.4 is the newest kind 0.33.0 image within cert-manager 1.21's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
+Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.21's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
 
-ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.32.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
+ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.34.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The monitoring chart bundles Grafana's sidecar at 2.14.3. The KOperator install command selects metrics auth proxy 0.23.1.
 
 For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
@@ -154,7 +154,7 @@ kind create cluster \
 --name kafka \
 --config ~/.kind/kind-config.yaml \
 `# renovate: datasource=docker depName=kindest/node ` \
---image kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+--image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 ```
 
 Once the cluster is created your `KUBECONFIG` is updated to include
@@ -235,14 +235,14 @@ See https://cert-manager.io/docs/installation/kubernetes/#steps
 ```sh
 # Install separately CRDs
 # renovate: datasource=github-releases depName=cert-manager/cert-manager
-kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.crds.yaml
+kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.crds.yaml
 kubectl create namespace cert-manager
 
 # Install operator using Helm 4
 helm repo add cert-manager https://charts.jetstack.io
 helm repo update
 # renovate: datasource=github-releases depName=cert-manager/cert-manager
-helm install cert-manager cert-manager/cert-manager --namespace cert-manager --version v1.21.3
+helm install cert-manager cert-manager/cert-manager --namespace cert-manager --version v1.22.0
 ```
 
 ### Install Pravega `zookeeper-operator`
@@ -310,20 +310,20 @@ See more at https://github.com/adobe/zookeeper-operator
 ```sh
 
 # Match CRDs to the Prometheus Operator bundled with the chart.
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagers.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_prometheuses.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_thanosrulers.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_probes.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_prometheusagents.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.2/example/prometheus-operator-crd/monitoring.coreos.com_scrapeconfigs.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagers.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_prometheuses.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_thanosrulers.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_probes.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_prometheusagents.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_scrapeconfigs.yaml
 
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
-helm install monitoring --namespace=default prometheus-community/kube-prometheus-stack --version 94.1.0 --set crds.enabled=false -f monitoring-values.yaml
+helm install monitoring --namespace=default prometheus-community/kube-prometheus-stack --version 96.11.1 --set crds.enabled=false -f monitoring-values.yaml
 
 ```
 
@@ -377,17 +377,17 @@ k get all -A -l release=monitoring
 kubectl create ns kafka
 
 # install CRDs first
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.32.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.32.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.32.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.32.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
 
 # install operator using OCI helm chart
 helm install kafka-operator  \
 --namespace=kafka \
 --set webhook.enabled=false \
 --set prometheusMetrics.authProxy.image.tag=v0.23.1 \
---version 0.32.0 \
+--version 0.34.0 \
 oci://ghcr.io/adobe/helm-charts/kafka-operator
 
 # Check
@@ -413,16 +413,16 @@ k describe KafkaCluster kafka -n kafka
 [Adobe KMinion](https://github.com/adobe/kminion) collects broker, topic, consumer-group,
 lag, and replica-log-size metrics through the Kafka API. Install it after Kafka is healthy
 and the Prometheus Operator CRDs are established. Both its OCI chart and container image
-are pinned to `2.4.2-adobe-20261102`; the explicit image override in
+are pinned to `2.4.2-adobe-20261212`; the explicit image override in
 `kminion-values.yaml` avoids relying on the chart's image default.
 
 ```sh
-docker pull ghcr.io/adobe/kminion:2.4.2-adobe-20261102
-kind load docker-image --name kafka ghcr.io/adobe/kminion:2.4.2-adobe-20261102
+docker pull ghcr.io/adobe/kminion:2.4.2-adobe-20261212
+kind load docker-image --name kafka ghcr.io/adobe/kminion:2.4.2-adobe-20261212
 
 helm install kminion oci://ghcr.io/adobe/helm-charts/kminion \
   --namespace kafka --kube-context kind-kafka \
-  --version 2.4.2-adobe-20261102 \
+  --version 2.4.2-adobe-20261212 \
   -f kminion-values.yaml --wait --timeout 180s
 
 kubectl --context kind-kafka --namespace kafka \
