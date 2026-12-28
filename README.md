@@ -478,7 +478,7 @@ kubectl apply -n zookeeper \
 
 #### Run the smoke tests
 
-Run the live test after installing KMinion and the ServiceMonitors. Run it before you enable the sample autoscaling rules. It requires Python 3.8 or later and Mike Farah `yq` v4.
+Run the live test after installing KMinion and the ServiceMonitors. Run it before you enable the sample autoscaling rules. It requires Python v3 and Mike Farah `yq` v4.
 
 ```sh
 python3 -B tests/smoke_kafka.py
