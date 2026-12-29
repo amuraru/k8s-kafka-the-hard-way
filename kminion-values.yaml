@@ -43,6 +43,17 @@ kminion:
         enabled: true
         granularity: partition
         allowedTopics: [".*"]
+        # Labels of kminion_kafka_topic_info, which the Kafka Topic dashboard shows
+        infoMetric:
+          configKeys:
+            - cleanup.policy
+            - compression.type
+            - message.timestamp.type
+            - max.message.bytes
+            - min.insync.replicas
+            - segment.bytes
+            - retention.ms
+            - retention.bytes
       logDirs:
         enabled: true
       # Collect Kafka API metrics without creating a continuously written probe topic

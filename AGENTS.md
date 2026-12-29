@@ -89,7 +89,7 @@
    Preload its image first, wait for the deployment, and verify its selected ServiceMonitor
    and `kminion_exporter_up == 1`. Keep end-to-end probes disabled unless explicitly requested.
    Apply `zookeeper-prometheus-monitoring.yaml` in `zookeeper` to include ZooKeeper monitoring.
-   Apply `grafana-dashboard.yaml` in `default`.
+   Apply `grafana-dashboard.yaml`, `grafana-dashboard-topic.yaml`, and `grafana-dashboard-consumers.yaml` in `default`.
 8. Establish the baseline with the Kafka smoke test below before applying `kafkacluster-prometheus-autoscale.yaml`.
    Check that Prometheus selects the rules and evaluates them without errors.
    Check that Alertmanager routes scaling alerts to KOperator's actual alert webhook.
@@ -149,7 +149,7 @@ Read each custom resource's status schema before selecting a readiness check. No
 | File names, namespaces, or resource names | The [tutorial of KOperator](https://opensource.adobe.com/koperator/docs/e2e-tutorial/) uses the files of this repository |
 | Kafka image | `simplekafkacluster.yaml`, `kafkacluster-prometheus-autoscale.yaml`, and README client examples |
 | Operator or chart release | README version table, install commands, and corresponding CRD URLs |
-| Metrics, labels, or namespaces | Both monitoring manifests, `kminion-values.yaml`, autoscaling rules, and `grafana-dashboard.yaml` |
+| Metrics, labels, or namespaces | Both monitoring manifests, `kminion-values.yaml`, autoscaling rules, and the `grafana-dashboard*.yaml` files |
 
 For repository changes, run `git diff --check`. Check changed YAML and embedded dashboard JSON for syntax errors.
 For deployment changes, repeat the affected live acceptance checks.

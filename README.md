@@ -28,7 +28,7 @@
        - [Create Prometheus `ServiceMonitor` and AlertManager `PrometheusRule` resources](#create-prometheus-servicemonitor-and-alertmanager-prometheusrule-resources)
        - [Run the smoke tests](#run-the-smoke-tests)
       - [Create `PrometheusRule` to enable auto-scaling](#create-prometheusrule-to-enable-auto-scaling)
-      - [Load Grafana `Kafka Looking Glass` dashboard](#load-grafana-kafka-looking-glass-dashboard)
+      - [Load the Grafana dashboards](#load-the-grafana-dashboards)
       - [Check Cruise Control](#check-cruise-control)
       - [Check Prometheus metrics for kafka](#check-prometheus-metrics-for-kafka)
     - [Debugging](#debugging)
@@ -396,7 +396,7 @@ and manage a probe topic and generate ongoing traffic; enable them separately on
 checking storage and the known autoscaling behavior. Consumer lag is a committed-offset
 measurement, not the broker-to-broker replication lag exposed by Kafka JMX.
 
-`Kafka Looking Glass` uses these KMinion metrics directly, without private recording-rule aliases:
+The dashboards use the metrics of KMinion and Kafka directly, without recording rules. `Kafka Looking Glass` uses these KMinion metrics:
 
 | Dashboard data | Metric |
 | --- | --- |
@@ -406,6 +406,9 @@ measurement, not the broker-to-broker replication lag exposed by Kafka JMX.
 | Topic partition counts | `kminion_kafka_topic_info_partitions_count` |
 | Broker replica-log bytes | `kminion_kafka_broker_log_dir_size_total_bytes` |
 | Topic replica-log bytes | `kminion_kafka_topic_log_dir_size_total_bytes` |
+
+`Kafka Topic` also shows topic settings, for example the retention time. They are labels of `kminion_kafka_topic_info`,
+and KMinion adds only those that `infoMetric.configKeys` in `kminion-values.yaml` lists.
 
 Broker/topic selectors use KMinion's `broker_id` and `topic_name` labels. Kafka JMX panels
 continue to use `brokerId`, `topic`, and `partition`; the dashboard translates the selected
@@ -504,18 +507,24 @@ kubectl apply -n kafka \
 ```
 
 
-#### Load Grafana `Kafka Looking Glass` dashboard
+#### Load the Grafana dashboards
 
 ```sh
 kubectl apply -n default \
--f grafana-dashboard.yaml
+-f grafana-dashboard.yaml \
+-f grafana-dashboard-topic.yaml \
+-f grafana-dashboard-consumers.yaml
 ```
-This needs to be created in the same namespace as `grafana` (`default`)
+They need to be created in the same namespace as `grafana` (`default`)
 
-Dashboard should be automatically loaded and available at http://127.0.0.1:3000/d/1a1a1a1a1/kafka-looking-glass
+Grafana loads them automatically:
 
-The dashboard ConfigMap uses `grafana_dashboard: '1'`, matching the pinned chart's sidecar selector.
-Its defaults select the `kafka` namespace and cluster, and the `zookeeper` namespace. You can select others at the top of the dashboard.
+- Kafka Looking Glass, the whole cluster: http://127.0.0.1:3000/d/1a1a1a1a1/kafka-looking-glass
+- Kafka Topic, one topic in detail: http://127.0.0.1:3000/d/kafka-topic/kafka-topic
+- Kafka Consumers, lag and rate of a consumer group: http://127.0.0.1:3000/d/kafka-consumers/kafka-consumers. It stays empty until a consumer group has committed offsets.
+
+The dashboard ConfigMaps use `grafana_dashboard: '1'`, matching the pinned chart's sidecar selector.
+The defaults select the `kafka` namespace and cluster, and the `zookeeper` namespace. You can select others at the top of each dashboard.
 
 Local monitoring limitations:
 
