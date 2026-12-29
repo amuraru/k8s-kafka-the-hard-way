@@ -239,21 +239,6 @@
     },
     {
       "customType": "regex",
-      "description": "KOperator metrics auth proxy",
-      "managerFilePatterns": [
-        "/\\.(md|ya?ml|sh)$/"
-      ],
-      "matchStrings": [
-        "metrics auth proxy \\| (?<currentValue>\\d+\\.\\d+\\.\\d+)",
-        "selects metrics auth proxy (?<currentValue>\\d+\\.\\d+\\.\\d+)\\.",
-        "authProxy\\.image\\.tag=v(?<currentValue>\\d+\\.\\d+\\.\\d+)"
-      ],
-      "depNameTemplate": "quay.io/brancz/kube-rbac-proxy",
-      "datasourceTemplate": "docker",
-      "extractVersionTemplate": "^v?(?<version>\\d.*)$"
-    },
-    {
-      "customType": "regex",
       "description": "KMinion chart and image",
       "managerFilePatterns": [
         "/\\.(md|ya?ml|sh)$/"

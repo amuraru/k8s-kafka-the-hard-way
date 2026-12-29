@@ -19,7 +19,7 @@
 - Inspect existing clusters, Helm releases, and persistent volumes before deciding whether to reuse them.
 - Ask before replacing an existing cluster, deleting persistent data, or changing an unrelated Kubernetes context.
 - Ask before installing privileged host dependencies or changing Docker's resource allocation.
-- Preserve existing repository changes and host configuration files, including `~/.kind/kind-config.yaml`.
+- Preserve existing repository changes and host configuration files.
 - Use `kubectl` instead of the README's `k` shorthand. Do not assume shell aliases exist.
 - Read each command before executing it. Example output, prompts, and historical pod names are not commands.
 - Use non-interactive commands. Remove TTY flags from Kafka client examples when no terminal is available.
@@ -46,7 +46,6 @@
    Include retained image blobs, unpacked snapshots, and temporary export archives, not only the reported
    image size. Imports can require approximately twice the uncompressed image size per node.
 7. Report insufficient resources before deployment. Ask before reducing broker counts, replication, storage, or resource requests.
-8. Use a temporary kind configuration if the README's configuration path already contains unrelated settings.
 
 ## Execute the README in dependency order
 
@@ -147,6 +146,7 @@ Read each custom resource's status schema before selecting a readiness check. No
 
 | Change | Also check |
 | --- | --- |
+| File names, namespaces, or resource names | The [tutorial of KOperator](https://opensource.adobe.com/koperator/docs/e2e-tutorial/) uses the files of this repository |
 | Kafka image | `simplekafkacluster.yaml`, `kafkacluster-prometheus-autoscale.yaml`, and README client examples |
 | Operator or chart release | README version table, install commands, and corresponding CRD URLs |
 | Metrics, labels, or namespaces | Both monitoring manifests, `kminion-values.yaml`, autoscaling rules, and `grafana-dashboard.yaml` |

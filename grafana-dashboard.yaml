@@ -72,7 +72,7 @@ data:
             "type": "prometheus",
             "uid": "${data_source}"
           },
-          "description": "Adobe KMinion reports 1 only when its Kafka API scrapes succeed. This is not an end-to-end availability probe; continuous probes are disabled.",
+          "description": "KMinion reports 1 when its scrapes of the Kafka API succeed. This does not test that clients can produce and consume.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -631,8 +631,11 @@ data:
           "type": "stat"
         },
         {
-          "datasource": "$data_source",
-          "description": "Envoy is not deployed: this cluster uses internal Kafka listeners. Original query targets are retained, hidden, for use if that integration is installed.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$data_source"
+          },
+          "description": "Number of unhealthy kafka nodes in envoy proxy Only applicable if external access is exposed through an Envoy proxy in front of the brokers.",
           "fieldConfig": {
             "defaults": {
               "mappings": [
@@ -657,7 +660,8 @@ data:
                   }
                 ]
               },
-              "unit": "none"
+              "unit": "none",
+              "noValue": "Not configured"
             },
             "overrides": []
           },
@@ -688,23 +692,19 @@ data:
               "values": false
             },
             "text": {},
-            "textMode": "auto",
-            "mode": "markdown",
-            "content": "### Not configured\n\nEnvoy is not deployed: this cluster uses internal Kafka listeners."
+            "textMode": "auto"
           },
-          "pluginVersion": "9.5.6",
           "targets": [
             {
               "expr": "(sum(envoy_cluster_membership_total{namespace=\"$kubernetes_namespace\"})  - sum(envoy_cluster_membership_healthy{namespace=\"$kubernetes_namespace\"}))",
               "instant": true,
               "interval": "",
               "legendFormat": "",
-              "refId": "B",
-              "hide": true
+              "refId": "B"
             }
           ],
           "title": "Envoy Unhealthy Kafka",
-          "type": "text"
+          "type": "stat"
         },
         {
           "datasource": "$data_source",
@@ -947,8 +947,11 @@ data:
           "type": "stat"
         },
         {
-          "datasource": "$data_source",
-          "description": "Envoy is not deployed: this cluster uses internal Kafka listeners. Original query targets are retained, hidden, for use if that integration is installed.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$data_source"
+          },
+          "description": "Only applicable if external access is exposed through an Envoy proxy in front of the brokers.",
           "fieldConfig": {
             "defaults": {
               "mappings": [
@@ -972,7 +975,8 @@ data:
                   }
                 ]
               },
-              "unit": "none"
+              "unit": "none",
+              "noValue": "Not configured"
             },
             "overrides": []
           },
@@ -998,23 +1002,19 @@ data:
               "values": false
             },
             "text": {},
-            "textMode": "auto",
-            "mode": "markdown",
-            "content": "### Not configured\n\nEnvoy is not deployed: this cluster uses internal Kafka listeners."
+            "textMode": "auto"
           },
-          "pluginVersion": "9.5.6",
           "targets": [
             {
               "expr": "sum by(broker_group) (envoy_server_live{namespace=\"$kubernetes_namespace\",kafka_cr=\"$cluster_name\"})",
               "instant": true,
               "interval": "",
               "legendFormat": "{{broker_group}}",
-              "refId": "A",
-              "hide": true
+              "refId": "A"
             }
           ],
           "title": "Envoy Instances",
-          "type": "text"
+          "type": "stat"
         },
         {
           "datasource": "$data_source",
@@ -1079,7 +1079,7 @@ data:
           "pluginVersion": "9.5.6",
           "targets": [
             {
-              "expr": "count(quorum_size{namespace=\"zookeeper\", job=~\".+-headless\"})",
+              "expr": "count(quorum_size{namespace=\"$zookeeper_namespace\", job=~\".+-headless\"})",
               "format": "time_series",
               "hide": false,
               "instant": true,
@@ -1158,7 +1158,7 @@ data:
           "pluginVersion": "9.5.6",
           "targets": [
             {
-              "expr": "count(leader_uptime{namespace=\"zookeeper\", job=~\".+-headless\"})",
+              "expr": "count(leader_uptime{namespace=\"$zookeeper_namespace\", job=~\".+-headless\"})",
               "format": "time_series",
               "hide": false,
               "instant": true,
@@ -1223,7 +1223,7 @@ data:
           "targets": [
             {
               "exemplar": true,
-              "expr": "digest_mismatches_count{namespace=\"zookeeper\"}",
+              "expr": "digest_mismatches_count{namespace=\"$zookeeper_namespace\"}",
               "interval": "",
               "legendFormat": "{{pod}}",
               "refId": "A"
@@ -1313,7 +1313,7 @@ data:
         },
         {
           "datasource": "$data_source",
-          "description": "Replica-log bytes and requested PVC capacity. Local-path requests are not quotas; these values do not measure physical free disk space.",
+          "description": "Size of the logs of all replicas, and the storage that the PVCs request. This is not the free disk space.",
           "fieldConfig": {
             "defaults": {
               "mappings": [
@@ -4178,8 +4178,11 @@ data:
           "type": "timeseries"
         },
         {
-          "datasource": "$data_source",
-          "description": "Envoy connection telemetry is not configured because there is no external Envoy listener. Original query targets are retained, hidden, for use if that integration is installed.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$data_source"
+          },
+          "description": "In the positive Y, number of active connections, in the negative Y, number of overflowing connections. The later should be 0. Only applicable if external access is exposed through an Envoy proxy in front of the brokers.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -4226,7 +4229,8 @@ data:
                   }
                 ]
               },
-              "unit": "none"
+              "unit": "none",
+              "noValue": "Not configured"
             },
             "overrides": []
           },
@@ -4250,16 +4254,13 @@ data:
             "tooltip": {
               "mode": "multi",
               "sort": "desc"
-            },
-            "mode": "markdown",
-            "content": "### Not configured\n\nEnvoy connection telemetry is not configured because there is no external Envoy listener."
+            }
           },
-          "pluginVersion": "8.5.6",
           "targets": [
             {
               "exemplar": true,
               "expr": "sum by (envoy_cluster_name)(envoy_cluster_upstream_cx_active{namespace=\"$kubernetes_namespace\", envoy_cluster_name=~\"broker.*\"})",
-              "hide": true,
+              "hide": false,
               "interval": "",
               "legendFormat": "active-{{envoy_cluster_name}}",
               "refId": "B"
@@ -4267,18 +4268,18 @@ data:
             {
               "exemplar": true,
               "expr": "sum by (envoy_cluster_name)(envoy_cluster_upstream_cx_overflow{namespace=\"$kubernetes_namespace\",envoy_cluster_name=~\"broker.*\"}) * -1 < 0",
-              "hide": true,
+              "hide": false,
               "interval": "",
               "legendFormat": "overflow-{{envoy_cluster_name}}",
               "refId": "A"
             }
           ],
           "title": "Envoy connections",
-          "type": "text"
+          "type": "timeseries"
         },
         {
           "datasource": "$data_source",
-          "description": "Kafka replica-log bytes by broker. Requested PVC capacity is a scheduling request, not a local-path quota or filesystem free-space measurement.",
+          "description": "Size of the replica logs on each broker.",
           "fieldConfig": {
             "defaults": {
               "custom": {
@@ -4605,9 +4606,9 @@ data:
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin that exports JMX metrics under the kafka_authorizer_* names used here; adjust the metric prefix/labels to match your authorizer, or remove this panel if you use Kafka's default authorizer.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -4634,7 +4635,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "none"
+                  "unit": "none",
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -4662,29 +4664,26 @@ data:
                     "desc": true,
                     "displayName": "Value"
                   }
-                ],
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                ]
               },
-              "pluginVersion": "8.5.6",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "editorMode": "code",
                   "exemplar": false,
-                  "expr": "sum_over_time(sum by (ims_client_id) (increase(kafka_ims_handler_metrics_valid_token_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[90s]))[${__range_s}s:90s] ) > 0",
+                  "expr": "sum_over_time(sum by (client_id) (increase(kafka_authorizer_valid_token_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[90s]))[${__range_s}s:90s] ) > 0",
                   "format": "table",
-                  "hide": true,
+                  "hide": false,
                   "instant": true,
                   "interval": "90s",
-                  "legendFormat": "{{ims_client_id}}",
+                  "legendFormat": "{{client_id}}",
                   "refId": "B"
                 }
               ],
-              "title": "IMS authentication calls during interval",
+              "title": "Authorizer Token Validations",
               "transformations": [
                 {
                   "id": "sortBy",
@@ -4707,19 +4706,19 @@ data:
                     "indexByName": {},
                     "renameByName": {
                       "Value": "Authentication count during interval",
-                      "ims_client_id": "IMS client ID"
+                      "client_id": "Client ID"
                     }
                   }
                 }
               ],
-              "type": "text"
+              "type": "table"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -4745,7 +4744,8 @@ data:
                         "value": 80
                       }
                     ]
-                  }
+                  },
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -4773,21 +4773,18 @@ data:
                     "desc": true,
                     "displayName": "Value"
                   }
-                ],
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                ]
               },
-              "pluginVersion": "8.5.6",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": false,
-                  "expr": "sum_over_time(sum by (principal,resourceType) (increase(kafka_ims_authorization_metrics_unauthorized_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[90s]))[${__range_s}s:90s] ) > 0",
+                  "expr": "sum_over_time(sum by (principal,resourceType) (increase(kafka_authorizer_unauthorized_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[90s]))[${__range_s}s:90s] ) > 0",
                   "format": "table",
-                  "hide": true,
+                  "hide": false,
                   "instant": true,
                   "interval": "90s",
                   "legendFormat": "{{topic}}",
@@ -4825,14 +4822,14 @@ data:
                   }
                 }
               ],
-              "type": "text"
+              "type": "table"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -4879,7 +4876,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "reqps"
+                  "unit": "reqps",
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -4900,22 +4898,19 @@ data:
                 "tooltip": {
                   "mode": "multi",
                   "sort": "asc"
-                },
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                }
               },
-              "pluginVersion": "8.5.3",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "editorMode": "code",
                   "exemplar": true,
-                  "expr": "rate(kafka_ims_authorization_metrics_unauthorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m])>0",
+                  "expr": "rate(kafka_authorizer_unauthorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m])>0",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "{{brokerId}}-{{resourceType}}",
@@ -4924,14 +4919,14 @@ data:
               ],
               "title": "Unauthorized total requests",
               "transformations": [],
-              "type": "text"
+              "type": "timeseries"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -4978,7 +4973,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "reqps"
+                  "unit": "reqps",
+                  "noValue": "Not configured"
                 },
                 "overrides": [
                   {
@@ -5061,21 +5057,18 @@ data:
                 "tooltip": {
                   "mode": "multi",
                   "sort": "desc"
-                },
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                }
               },
-              "pluginVersion": "8.5.3",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (brokerId) (rate(kafka_ims_authorization_metrics_authorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "{{brokerId}}",
@@ -5084,12 +5077,12 @@ data:
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum(rate(kafka_ims_authorization_metrics_authorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum(rate(kafka_authorizer_authorized_total_count{namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "total",
@@ -5098,14 +5091,14 @@ data:
               ],
               "title": "Authorized total requests",
               "transformations": [],
-              "type": "text"
+              "type": "timeseries"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -5152,7 +5145,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "reqps"
+                  "unit": "reqps",
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -5173,21 +5167,18 @@ data:
                 "tooltip": {
                   "mode": "multi",
                   "sort": "desc"
-                },
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                }
               },
-              "pluginVersion": "8.5.3",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_service_count{resourceType=\"topic\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_service_count{resourceType=\"topic\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "service",
@@ -5196,12 +5187,12 @@ data:
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_user_anonymous_count{resourceType=\"topic\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_anonymous_count{resourceType=\"topic\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "user-anonymous",
@@ -5210,14 +5201,14 @@ data:
               ],
               "title": "Authorized topic requests",
               "transformations": [],
-              "type": "text"
+              "type": "timeseries"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -5264,7 +5255,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "reqps"
+                  "unit": "reqps",
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -5285,21 +5277,18 @@ data:
                 "tooltip": {
                   "mode": "multi",
                   "sort": "desc"
-                },
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                }
               },
-              "pluginVersion": "8.5.3",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_service_count{resourceType=\"group\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_service_count{resourceType=\"group\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "service",
@@ -5308,12 +5297,12 @@ data:
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_user_anonymous_count{resourceType=\"group\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_anonymous_count{resourceType=\"group\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "user-anonymous",
@@ -5322,14 +5311,14 @@ data:
               ],
               "title": "Authorized consumer group requests",
               "transformations": [],
-              "type": "text"
+              "type": "timeseries"
             },
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "${data_source}"
+                "uid": "$data_source"
               },
-              "description": "Adobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated. Original query targets are retained, hidden, for use if that integration is installed.",
+              "description": "Requires a custom Kafka authorizer plugin (see kafka_authorizer_* metrics); remove if not applicable.",
               "fieldConfig": {
                 "defaults": {
                   "color": {
@@ -5376,7 +5365,8 @@ data:
                       }
                     ]
                   },
-                  "unit": "reqps"
+                  "unit": "reqps",
+                  "noValue": "Not configured"
                 },
                 "overrides": []
               },
@@ -5397,21 +5387,18 @@ data:
                 "tooltip": {
                   "mode": "multi",
                   "sort": "desc"
-                },
-                "mode": "markdown",
-                "content": "### Not configured\n\nAdobe IMS authentication/authorization telemetry is not configured in this plaintext Kafka setup. Kafka request-error panels remain active; no zero-valued authentication result is fabricated."
+                }
               },
-              "pluginVersion": "8.5.3",
               "targets": [
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_service_count{resourceType=\"cluster\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_service_count{resourceType=\"cluster\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "service",
@@ -5420,12 +5407,12 @@ data:
                 {
                   "datasource": {
                     "type": "prometheus",
-                    "uid": "${data_source}"
+                    "uid": "$data_source"
                   },
                   "exemplar": true,
-                  "expr": "sum by (pipeline_cluster) (rate(kafka_ims_authorization_metrics_authorized_user_anonymous_count{resourceType=\"cluster\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", pod=~\"$cluster_name-($kafka_broker)\"}[1m]))",
+                  "expr": "sum by (brokerId) (rate(kafka_authorizer_authorized_anonymous_count{resourceType=\"cluster\",namespace=\"$kubernetes_namespace\", kafka_cr=\"$cluster_name\", brokerId=~\"$kafka_broker\"}[1m]))",
                   "format": "time_series",
-                  "hide": true,
+                  "hide": false,
                   "instant": false,
                   "interval": "",
                   "legendFormat": "user-anonymous",
@@ -5434,7 +5421,7 @@ data:
               ],
               "title": "Authorized cluster requests",
               "transformations": [],
-              "type": "text"
+              "type": "timeseries"
             }
           ],
           "title": "Authorization",
@@ -5669,7 +5656,7 @@ data:
             "type": "prometheus",
             "uid": "$data_source"
           },
-          "description": "Replica-log size divided by the broker PVC request. This is not physical filesystem utilization, excludes indexes/other files, and does not imply a storage quota.",
+          "description": "Size of the replica logs divided by the PVC request of the broker. Indexes and other files are not included, so this is not the exact disk use.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -5780,7 +5767,7 @@ data:
           "datasource": {
             "uid": "$data_source"
           },
-          "description": "Kafka replica-log bytes by broker. Requested PVC capacity is a scheduling request, not a local-path quota or filesystem free-space measurement.",
+          "description": "Size of the replica logs on each broker, and the storage that its PVCs request.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -5879,7 +5866,7 @@ data:
           "datasource": {
             "uid": "$data_source"
           },
-          "description": "Requested capacity for each ZooKeeper PVC. Actual PVC filesystem usage/free space is not exposed by the kind local-path provisioner.",
+          "description": "Storage that each ZooKeeper PVC requests. This is not the free disk space.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -5967,7 +5954,7 @@ data:
           "pluginVersion": "8.5.6",
           "targets": [
             {
-              "expr": "kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=\"zookeeper\",persistentvolumeclaim=~\"data-zk-.+\"}",
+              "expr": "kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=\"$zookeeper_namespace\",persistentvolumeclaim=~\"data-.+\"}",
               "format": "time_series",
               "hide": false,
               "interval": "",
@@ -7538,7 +7525,7 @@ data:
               },
               "gridPos": {
                 "h": 7,
-                "w": 6,
+                "w": 12,
                 "x": 0,
                 "y": 94
               },
@@ -7592,8 +7579,8 @@ data:
               },
               "gridPos": {
                 "h": 7,
-                "w": 6,
-                "x": 6,
+                "w": 12,
+                "x": 12,
                 "y": 94
               },
               "id": 134,
@@ -7641,200 +7628,6 @@ data:
                 "footer": {
                   "show": false
                 }
-              }
-            },
-            {
-              "aliasColors": {},
-              "bars": false,
-              "dashLength": 10,
-              "dashes": false,
-              "datasource": {
-                "uid": "$data_source"
-              },
-              "fill": 0,
-              "fillGradient": 0,
-              "gridPos": {
-                "h": 7,
-                "w": 6,
-                "x": 12,
-                "y": 94
-              },
-              "hiddenSeries": false,
-              "id": 23763572004,
-              "legend": {
-                "alignAsTable": true,
-                "avg": false,
-                "current": true,
-                "max": false,
-                "min": false,
-                "show": false,
-                "total": false,
-                "values": true
-              },
-              "lines": true,
-              "linewidth": 1,
-              "links": [
-                {
-                  "targetBlank": true,
-                  "title": "See Runbook",
-                  "url": "https://git.corp.adobe.com/pages/experience-platform/pipeline-docs/operations/03.kafka/kubernetes/sop/#partition-inconsistencies"
-                }
-              ],
-              "nullPointMode": "null",
-              "options": {
-                "alertThreshold": false,
-                "mode": "markdown",
-                "content": "### Not configured\n\nOrphan-replica detection requires an assignment-aware exporter or recording rules. Broker JMX log size alone cannot identify orphan replicas."
-              },
-              "percentage": false,
-              "pluginVersion": "8.5.6",
-              "pointradius": 2,
-              "points": false,
-              "renderer": "flot",
-              "seriesOverrides": [],
-              "spaceLength": 10,
-              "stack": true,
-              "steppedLine": false,
-              "targets": [
-                {
-                  "exemplar": true,
-                  "expr": "kafka:topic_orphan_replicas_size{namespace=\"$kubernetes_namespace\",kafka_cr=\"$cluster_name\"}",
-                  "format": "time_series",
-                  "instant": false,
-                  "interval": "",
-                  "legendFormat": "{{topic}}",
-                  "refId": "A",
-                  "hide": true
-                }
-              ],
-              "thresholds": [],
-              "timeRegions": [],
-              "title": "Kafka Topics With Orphan Replicas (Space Waste)",
-              "tooltip": {
-                "shared": true,
-                "sort": 2,
-                "value_type": "individual"
-              },
-              "type": "text",
-              "xaxis": {
-                "mode": "time",
-                "show": true,
-                "values": []
-              },
-              "yaxes": [
-                {
-                  "$$hashKey": "object:238",
-                  "format": "bytes",
-                  "logBase": 1,
-                  "show": true
-                },
-                {
-                  "$$hashKey": "object:239",
-                  "format": "short",
-                  "logBase": 1,
-                  "show": false
-                }
-              ],
-              "yaxis": {
-                "align": false
-              },
-              "description": "Orphan-replica detection requires an assignment-aware exporter or recording rules. Broker JMX log size alone cannot identify orphan replicas. Original query targets are retained, hidden, for use if that integration is installed."
-            },
-            {
-              "aliasColors": {},
-              "bars": false,
-              "dashLength": 10,
-              "dashes": false,
-              "datasource": {
-                "uid": "$data_source"
-              },
-              "description": "Orphan-replica detection requires an assignment-aware exporter or recording rules. It cannot be inferred safely from replica counts alone. Original query targets are retained, hidden, for use if that integration is installed.",
-              "fill": 0,
-              "fillGradient": 0,
-              "gridPos": {
-                "h": 7,
-                "w": 6,
-                "x": 18,
-                "y": 94
-              },
-              "hiddenSeries": false,
-              "id": 23763572005,
-              "legend": {
-                "alignAsTable": true,
-                "avg": false,
-                "current": true,
-                "max": false,
-                "min": false,
-                "show": false,
-                "total": false,
-                "values": true
-              },
-              "lines": true,
-              "linewidth": 1,
-              "links": [
-                {
-                  "targetBlank": true,
-                  "title": "See Runbook",
-                  "url": "https://git.corp.adobe.com/pages/experience-platform/pipeline-docs/operations/03.kafka/kubernetes/sop/#partition-inconsistencies"
-                }
-              ],
-              "nullPointMode": "null",
-              "options": {
-                "alertThreshold": false,
-                "mode": "markdown",
-                "content": "### Not configured\n\nOrphan-replica detection requires an assignment-aware exporter or recording rules. It cannot be inferred safely from replica counts alone."
-              },
-              "percentage": false,
-              "pluginVersion": "8.5.6",
-              "pointradius": 2,
-              "points": false,
-              "renderer": "flot",
-              "seriesOverrides": [],
-              "spaceLength": 10,
-              "stack": true,
-              "steppedLine": false,
-              "targets": [
-                {
-                  "exemplar": true,
-                  "expr": "kafka:topic_orphan_replicas_count{namespace=\"$kubernetes_namespace\",kafka_cr=\"$cluster_name\"}",
-                  "format": "time_series",
-                  "instant": false,
-                  "interval": "",
-                  "legendFormat": "{{topic}}",
-                  "refId": "A",
-                  "hide": true
-                }
-              ],
-              "thresholds": [],
-              "timeRegions": [],
-              "title": "Kafka Topics With Orphan Replicas (Partition Count)",
-              "tooltip": {
-                "shared": true,
-                "sort": 2,
-                "value_type": "individual"
-              },
-              "type": "text",
-              "xaxis": {
-                "mode": "time",
-                "show": true,
-                "values": []
-              },
-              "yaxes": [
-                {
-                  "$$hashKey": "object:238",
-                  "format": "short",
-                  "logBase": 1,
-                  "show": true
-                },
-                {
-                  "$$hashKey": "object:239",
-                  "format": "short",
-                  "logBase": 1,
-                  "show": false
-                }
-              ],
-              "yaxis": {
-                "align": false
               }
             }
           ],
@@ -7919,6 +7712,36 @@ data:
             "query": {
               "query": "label_values(kafka_server_app_info_version{namespace=\"$kubernetes_namespace\"}, kafka_cr)",
               "refId": "Prometheus-cluster_name-Variable-Query"
+            },
+            "refresh": 1,
+            "regex": "",
+            "skipUrlSync": false,
+            "sort": 0,
+            "tagValuesQuery": "",
+            "tagsQuery": "",
+            "type": "query",
+            "useTags": false
+          },
+          {
+            "current": {
+              "selected": false,
+              "text": "zookeeper",
+              "value": "zookeeper"
+            },
+            "datasource": {
+              "type": "prometheus",
+              "uid": "$data_source"
+            },
+            "definition": "label_values(quorum_size, namespace)",
+            "hide": 0,
+            "includeAll": false,
+            "label": "ZooKeeper namespace",
+            "multi": false,
+            "name": "zookeeper_namespace",
+            "options": [],
+            "query": {
+              "query": "label_values(quorum_size, namespace)",
+              "refId": "Prometheus-zookeeper_namespace-Variable-Query"
             },
             "refresh": 1,
             "regex": "",

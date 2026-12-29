@@ -4,7 +4,7 @@
     Docker runs seven kind nodes on one laptop. One node runs the Kubernetes control plane.
     Six workers share three simulated zones, with two configured Kafka brokers per zone.
     In-cluster clients bootstrap through kafka-headless:29092, then produce and consume on the brokers.
-    Kafka copies partition data across racks and stores cluster metadata in three ZooKeeper members.
+    Kafka replicates partition data across racks and stores cluster metadata in three ZooKeeper members.
     Brokers and ZooKeeper members each use a separate local-path persistent volume claim.
     KOperator manages Kafka brokers and topics, and calls Cruise Control. Cruise Control reads the brokers' metrics topic and uses the Kafka Admin API.
     The ZooKeeper operator manages ZooKeeper. cert-manager provides certificates. KOperator's admission webhook is off.
@@ -55,7 +55,7 @@
   <rect width="840" height="1320" fill="#fff"/>
   <text class="title" x="24" y="42">Kafka on a local kind cluster</text>
   <path class="flow data data-head" d="M26 69H58"/>
-  <text class="label" x="68" y="74">Data access and copies</text>
+  <text class="label" x="68" y="74">Data access and replication</text>
   <path class="flow control control-head" d="M276 69H308"/>
   <text class="label" x="318" y="74">Control and alerts</text>
   <path class="flow metrics metrics-head" d="M484 69H516"/>
@@ -118,7 +118,7 @@
     <text class="label" x="326" y="520">Kafka 3.9 with ZooKeeper</text>
     <text class="label" x="326" y="542">JMX Exporter in each broker</text>
     <path class="rule" d="M326 554H520"/>
-    <text class="small" x="423" y="574" text-anchor="middle">Copies across racks (zones)</text>
+    <text class="small" x="423" y="574" text-anchor="middle">Replicas across racks (zones)</text>
     <text class="small" x="423" y="596" text-anchor="middle">Example: one partition</text>
     <text class="small" x="352" y="625" text-anchor="middle">Replica</text>
     <text class="small" x="423" y="625" text-anchor="middle">Leader</text>

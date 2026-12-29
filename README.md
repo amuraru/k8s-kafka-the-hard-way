@@ -7,8 +7,7 @@
 - [Install Kafka in a `kind` k8s cluster](#install-kafka-in-a-kind-k8s-cluster)
   - [Install `kind`](#install-kind)
   - [Create a mini k8s cluster using `kind`](#create-a-mini-k8s-cluster-using-kind)
-    - [Create cluster configuration](#create-cluster-configuration)
-    - [Start k8s kind cluster](#start-k8s-kind-cluster)
+      - [Start k8s kind cluster](#start-k8s-kind-cluster)
     - [Access k8s](#access-k8s)
   - [Emulate multi-az nodes](#emulate-multi-az-nodes)
   - [Enforce PVC sizes](#enforce-pvc-sizes)
@@ -49,7 +48,7 @@
 
 # Intro
 
-This is a quick tutorial on how to run [the fine piece BanzaiCloud Kafka-Operator](https://github.com/banzaicloud/koperator) in a local multi-node kind cluster.
+This is a quick tutorial on how to run [the fine piece BanzaiCloud Kafka-Operator](https://github.com/adobe/koperator) in a local multi-node kind cluster.
 
 ## Architecture
 
@@ -71,8 +70,7 @@ Renovate keeps these versions up to date:
 | Prometheus (bundled with monitoring chart) | 3.17.0 |
 | Grafana (bundled with monitoring chart) | 13.4.1 |
 | Alertmanager (bundled with monitoring chart) | 0.35.1 |
-| [KOperator](https://github.com/adobe/koperator/releases/tag/0.34.0) | 0.34.0 |
-| KOperator metrics auth proxy | 0.23.1 |
+| [KOperator](https://github.com/adobe/koperator/releases/tag/0.35.0) | 0.35.0 |
 | [Adobe KMinion image and chart](https://github.com/adobe/kminion/releases/tag/2.4.2-adobe-20261212) | 2.4.2-adobe-20261212 |
 | [Kafka image](https://github.com/adobe/koperator/releases/tag/kafka-2.13-3.9.2-jdk21.0.13.1) | 2.13-3.9.2-jdk21.0.13.1 |
 | [Cruise Control](https://github.com/adobe/cruise-control/releases/tag/3.1.0-adbe-20261229) | 3.1.0-adbe-20261229 |
@@ -80,7 +78,7 @@ Renovate keeps these versions up to date:
 
 Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.22's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
 
-ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.34.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The KOperator install command selects metrics auth proxy 0.23.1.
+ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.35.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control.
 
 For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
@@ -127,32 +125,14 @@ Replace `kafka` with your Colima profile name. Run the command again after a VM 
 colima ssh --profile kafka -- sudo sysctl -w fs.inotify.max_user_instances=1024
 ```
 
-### Create cluster configuration
-```bash
-mkdir -p ~/.kind
-# Create a 7-node cluster: one control plane and six workers.
-cat > ~/.kind/kind-config.yaml <<EOF
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-nodes:
-  - role: control-plane
-    labels:
-      ingress-ready: "true"
-  - role: worker
-  - role: worker
-  - role: worker
-  - role: worker
-  - role: worker
-  - role: worker
-EOF
-```
-
 ### Start k8s kind cluster
+
+[`kind-config.yaml`](kind-config.yaml) describes 7 nodes: one control plane and six workers.
 
 ```sh
 kind create cluster \
 --name kafka \
---config ~/.kind/kind-config.yaml \
+--config kind-config.yaml \
 `# renovate: datasource=docker depName=kindest/node ` \
 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 ```
@@ -264,36 +244,7 @@ oci://ghcr.io/adobe/helm-charts/zookeeper-operator
 #### Create a ZK cluster with 3 zk nodes
 
 ```sh
-kubectl create --namespace zookeeper -f - <<EOF
-apiVersion: zookeeper.pravega.io/v1beta1
-kind: ZookeeperCluster
-metadata:
-  name: zk
-  namespace: zookeeper
-spec:
-  replicas: 3
-  image:
-    repository: ghcr.io/adobe/zookeeper-operator/zookeeper
-    # renovate: datasource=docker depName=ghcr.io/adobe/zookeeper-operator/zookeeper
-    tag: 3.9.7-0.2.15-adobe-20261228
-    pullPolicy: IfNotPresent
-  config:
-    initLimit: 10
-    tickTime: 2000
-    syncLimit: 5
-  probes:
-    livenessProbe:
-      initialDelaySeconds: 41
-  persistence:
-    reclaimPolicy: Delete
-    spec:
-      accessModes:
-      - ReadWriteOnce
-      resources:
-        requests:
-          storage: 1Gi
-EOF
-
+kubectl create --namespace zookeeper -f zookeeper.yaml
 
 # Check
 kubectl get all -n zookeeper
@@ -377,17 +328,17 @@ k get all -A -l release=monitoring
 kubectl create ns kafka
 
 # install CRDs first
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
 
 # install operator using OCI helm chart
+# nodeAccess: the rack awareness of simplekafkacluster.yaml reads the zone labels of the nodes
 helm install kafka-operator  \
 --namespace=kafka \
---set webhook.enabled=false \
---set prometheusMetrics.authProxy.image.tag=v0.23.1 \
---version 0.34.0 \
+--set rbac.nodeAccess.enabled=true \
+--version 0.35.0 \
 oci://ghcr.io/adobe/helm-charts/kafka-operator
 
 # Check
@@ -564,13 +515,13 @@ This needs to be created in the same namespace as `grafana` (`default`)
 Dashboard should be automatically loaded and available at http://127.0.0.1:3000/d/1a1a1a1a1/kafka-looking-glass
 
 The dashboard ConfigMap uses `grafana_dashboard: '1'`, matching the pinned chart's sidecar selector.
-Its defaults select the local `kafka` namespace and cluster, and ZooKeeper panels query `zookeeper`.
+Its defaults select the `kafka` namespace and cluster, and the `zookeeper` namespace. You can select others at the top of the dashboard.
 
 Local monitoring limitations:
 
-- By default, the kind local-path provisioner does not expose `kubelet_volume_stats_*` for these PVCs. See [Enforce PVC sizes](#enforce-pvc-sizes) to turn them on. The dashboard therefore shows KMinion replica-log bytes and requested PVC capacity, clearly labeled as requests rather than quotas or physical free space. Indexes and other files are not included. `RemainingDiskSpaceLow` still has no volume-stat data; check actual disk usage separately. An error-free rule evaluation does not establish disk-based autoscaling.
+- By default, the kind local-path provisioner does not expose `kubelet_volume_stats_*` for these PVCs. See [Enforce PVC sizes](#enforce-pvc-sizes) to turn them on. The dashboard therefore shows KMinion replica-log bytes and requested PVC capacity, clearly labeled as requests rather than physical free space. Indexes and other files are not included. `RemainingDiskSpaceLow` still has no volume-stat data; check actual disk usage separately. An error-free rule evaluation does not establish disk-based autoscaling.
 - Default kind metrics listeners for the controller manager, scheduler, etcd, and kube-proxy are loopback-only. The monitoring chart's corresponding targets remain unreachable until those listeners are reconfigured. Kafka, Cruise Control, and ZooKeeper scraping does not depend on them.
-- Envoy, Adobe IMS, and assignment-aware orphan-replica telemetry are not installed. Their panels explicitly show `Not configured`, with original queries retained but not executed, instead of implying a healthy zero or showing an unexplained empty graph. KMinion scrape health is not an external end-to-end availability probe.
+- Envoy and an authorizer with `kafka_authorizer_*` metrics are not installed here. Their panels show `Not configured`, and show data in a cluster that has them. KMinion scrape health is not an external end-to-end availability probe.
 
 Healthy zero-valued counters (digest mismatches, replication lag, failures, reassignments,
 and offline log directories) are displayed as zero from real metric samples. Filters such
@@ -588,7 +539,7 @@ kubectl -n kafka port-forward -n kafka svc/kafka-cruisecontrol-svc 18090:8090
 
 ```sh
 kubectl port-forward -n default svc/prometheus-operated 19090:9090
-# http://10.131.236.142:19090/graph?g0.range_input=1h&g0.expr=%7B__name__%20%3D~%27kafka.*%27%7D&g0.tab=1
+# http://localhost:19090/graph?g0.range_input=1h&g0.expr=%7B__name__%20%3D~%27kafka.*%27%7D&g0.tab=1
 
 ```
 
@@ -714,7 +665,7 @@ kubectl run kafka-consumer-test \
 --image=ghcr.io/adobe/koperator/kafka:2.13-3.9.2-jdk21.0.13.1 \
 --restart=Never \
 -- /opt/kafka/bin/kafka-consumer-perf-test.sh \
---broker-list kafka-headless:29092 \
+--bootstrap-server kafka-headless:29092 \
 --group perf-consume \
 --messages 10000000000 \
 --topic perf_topic \
@@ -729,120 +680,51 @@ http://127.0.0.1:3000/d/1a1a1a1a1/kafka-looking-glass
 
 # Disaster scenarios
 
+Each broker keeps its PVC when its pod fails or is deleted, so the data survives. `--replace-broker` in [Run the smoke tests](#run-the-smoke-tests) checks the second scenario for you.
+
 ## Initial state
 
 ```sh
-# Get Kakfa broker pods
-k get pod -l kafka_cr=kafka
-NAME         READY   STATUS    RESTARTS   AGE
-kafka7fwkf   1/1     Running   0          6h3m
-kafka8dksv   1/1     Running   0          6h
-kafka9kp6q   1/1     Running   0          6h1m
-kafkas6gh4   1/1     Running   0          6h2m
-kafkavbsff   1/1     Running   0          6h3m
-kafkawn4l6   1/1     Running   0          6h2m
-
-# Get PV and PVC
-k get pv,pvc  | grep standard
-
-persistentvolume/pvc-0965737b-0886-4599-99e7-a5dec34b29bb   10Gi       RWO            Delete           Bound    kafka/kafka-301-storage-0-v2w79   standard                19m
-persistentvolume/pvc-1adee862-67a3-4be3-85a2-d2048aa71330   10Gi       RWO            Delete           Bound    kafka/kafka-101-storage-0-pss4m   standard                24m
-persistentvolume/pvc-2fc31ae1-de91-43dd-a029-d938b7fc9b67   20Gi       RWO            Delete           Bound    zookeeper/data-zk-2               standard                37m
-persistentvolume/pvc-314bca5b-8b1e-47cd-b928-a4a2dd85a6c4   10Gi       RWO            Delete           Bound    kafka/kafka-202-storage-0-2r8vm   standard                19m
-persistentvolume/pvc-485d4ca7-4129-43a5-b98f-db23ea87a36c   10Gi       RWO            Delete           Bound    kafka/kafka-201-storage-0-nw8vd   standard                19m
-persistentvolume/pvc-4e99bb66-161c-4573-bdab-1d44455eeb4f   10Gi       RWO            Delete           Bound    kafka/kafka-302-storage-0-8tsdt   standard                19m
-persistentvolume/pvc-9d53fa44-ca21-4bb8-a036-feecee95500a   20Gi       RWO            Delete           Bound    zookeeper/data-zk-1               standard                38m
-persistentvolume/pvc-a4b70cdf-28be-4c7c-b18b-1fb070624649   20Gi       RWO            Delete           Bound    zookeeper/data-zk-0               standard                39m
-persistentvolume/pvc-fb0571c5-3fe8-4dbc-8ea8-9cf93b8ad2e9   10Gi       RWO            Delete           Bound    kafka/kafka-102-storage-0-qc8bj   standard                19m
-persistentvolumeclaim/kafka-101-storage-0-pss4m   Bound    pvc-1adee862-67a3-4be3-85a2-d2048aa71330   10Gi       RWO            standard       24m
-persistentvolumeclaim/kafka-102-storage-0-qc8bj   Bound    pvc-fb0571c5-3fe8-4dbc-8ea8-9cf93b8ad2e9   10Gi       RWO            standard       24m
-persistentvolumeclaim/kafka-201-storage-0-nw8vd   Bound    pvc-485d4ca7-4129-43a5-b98f-db23ea87a36c   10Gi       RWO            standard       24m
-persistentvolumeclaim/kafka-202-storage-0-2r8vm   Bound    pvc-314bca5b-8b1e-47cd-b928-a4a2dd85a6c4   10Gi       RWO            standard       24m
-persistentvolumeclaim/kafka-301-storage-0-v2w79   Bound    pvc-0965737b-0886-4599-99e7-a5dec34b29bb   10Gi       RWO            standard       24m
-persistentvolumeclaim/kafka-302-storage-0-8tsdt   Bound    pvc-4e99bb66-161c-4573-bdab-1d44455eeb4f   10Gi       RWO            standard       24m
-
-
+# Broker pods, with the ID of each broker
+kubectl get pod -n kafka -l app=kafka -L brokerId
+# PVC of each broker
+kubectl get pvc -n kafka
 ```
 
 ## Broker JVM dies, is PV/PVC re-used?
 
-
-Is the underlying PV/PVC retained and broker pod is rescheduled?
-**PASSSED**
+Expected: KOperator replaces the pod of broker 101, and the new pod uses the same PVC.
 
 ```sh
-# Kill one broker JVM
-k exec -it kafka7fwkf -- kill 1
+broker=app=kafka,brokerId=101
+claim='{.items[*].spec.volumes[*].persistentVolumeClaim.claimName}{"\n"}'
+pod=$(kubectl get pod -n kafka -l $broker -o name)
+kubectl get pod -n kafka -l $broker -o jsonpath="$claim"
 
-# Pod is recreated
-NAME         READY   STATUS    RESTARTS   AGE
-kafka8dksv   1/1     Running   0          6h2m
-kafka9kp6q   1/1     Running   0          6h4m
-kafkap4h7p   1/1     Running   0          56s  # <----
-kafkas6gh4   1/1     Running   0          6h4m
-kafkavbsff   1/1     Running   0          6h5m
-kafkawn4l6   1/1     Running   0          6h4m
+# Kill the JVM. Process 1 is a shell, so `kill 1` does not stop the broker.
+kubectl exec -n kafka "$pod" -c kafka -- bash -c 'kill -s KILL $(pidof java)'
 
+# Watch until the new pod runs, then press Ctrl+C
+kubectl get pod -n kafka -l $broker -w
 
-# PV/PVC reused, attached to the new POD : Good!
-
-k get pv,pvc  | grep examplestorageclass
-persistentvolume/pvc-1e0b15df-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storager5t9v                    examplestorageclass            7h7m
-persistentvolume/pvc-3ab64754-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storage7g8xd                    examplestorageclass            7h6m
-persistentvolume/pvc-3ae3ae0c-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storage6sss6                    examplestorageclass            7h6m
-persistentvolume/pvc-3b5fd2ad-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagezs7r7                    examplestorageclass            7h6m
-persistentvolume/pvc-a102806f-0239-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagecp57b                    examplestorageclass            6h42m
-persistentvolume/pvc-a12dafe5-0239-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagekg5j8                    examplestorageclass            6h42m
-persistentvolumeclaim/kafka-storage6sss6   Bound    pvc-3ae3ae0c-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h6m
-persistentvolumeclaim/kafka-storage7g8xd   Bound    pvc-3ab64754-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h6m
-persistentvolumeclaim/kafka-storagecp57b   Bound    pvc-a102806f-0239-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   6h42m
-persistentvolumeclaim/kafka-storagekg5j8   Bound    pvc-a12dafe5-0239-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   6h42m
-persistentvolumeclaim/kafka-storager5t9v   Bound    pvc-1e0b15df-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h7m
-persistentvolumeclaim/kafka-storagezs7r7   Bound    pvc-3b5fd2ad-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h6m
-
+# The PVC is the same
+kubectl get pod -n kafka -l $broker -o jsonpath="$claim"
 ```
-
-
 
 ## Broker pod deleted, is PV/PVC re-used?
 
-**PASSED** - PV is reattached to the new pod
+Expected: KOperator creates a new pod for broker 101 with the same PVC.
 
 ```sh
-$ k get pod -l kafka_cr=kafka
-NAME         READY   STATUS    RESTARTS   AGE
-kafka8dksv   1/1     Running   0          6h12m
-kafka9kp6q   1/1     Running   0          6h13m
-kafkabvx7m   1/1     Running   0          6m59s
-kafkap4h7p   1/1     Running   0          10m
-kafkavbsff   1/1     Running   0          6h14m
-kafkawn4l6   1/1     Running   0          6h14m
+broker=app=kafka,brokerId=101
+claim='{.items[*].spec.volumes[*].persistentVolumeClaim.claimName}{"\n"}'
+kubectl get pod -n kafka -l $broker -o jsonpath="$claim"
 
+kubectl delete pod -n kafka -l $broker
 
-$ k delete pod kafka8dksv
-pod "kafka8dksv" deleted
+# Watch until the new pod runs, then press Ctrl+C
+kubectl get pod -n kafka -l $broker -w
 
-$ k get pod -l kafka_cr=kafka
-NAME         READY   STATUS    RESTARTS   AGE
-kafka8hn4d   1/1     Running   0          31s # <--recreated
-kafka9kp6q   1/1     Running   0          6h14m
-kafkabvx7m   1/1     Running   0          7m54s
-kafkap4h7p   1/1     Running   0          11m
-kafkavbsff   1/1     Running   0          6h15m
-kafkawn4l6   1/1     Running   0          6h14m
-
-$ k get pv,pvc -o wide  | grep examplestorageclass
-# Same PV/PVCs
-persistentvolume/pvc-1e0b15df-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storager5t9v                    examplestorageclass            7h17m
-persistentvolume/pvc-3ab64754-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storage7g8xd                    examplestorageclass            7h16m
-persistentvolume/pvc-3ae3ae0c-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storage6sss6                    examplestorageclass            7h16m
-persistentvolume/pvc-3b5fd2ad-0236-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagezs7r7                    examplestorageclass            7h16m
-persistentvolume/pvc-a102806f-0239-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagecp57b                    examplestorageclass            6h52m
-persistentvolume/pvc-a12dafe5-0239-11ea-93d3-0242ac110002   100Gi      RWO            Retain           Bound    kafka/kafka-storagekg5j8                    examplestorageclass            6h52m
-persistentvolumeclaim/kafka-storage6sss6   Bound    pvc-3ae3ae0c-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h16m
-persistentvolumeclaim/kafka-storage7g8xd   Bound    pvc-3ab64754-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h16m
-persistentvolumeclaim/kafka-storagecp57b   Bound    pvc-a102806f-0239-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   6h52m
-persistentvolumeclaim/kafka-storagekg5j8   Bound    pvc-a12dafe5-0239-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   6h52m
-persistentvolumeclaim/kafka-storager5t9v   Bound    pvc-1e0b15df-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h17m
-persistentvolumeclaim/kafka-storagezs7r7   Bound    pvc-3b5fd2ad-0236-11ea-93d3-0242ac110002   100Gi      RWO            examplestorageclass   7h16m
+# The PVC is the same
+kubectl get pod -n kafka -l $broker -o jsonpath="$claim"
 ```
