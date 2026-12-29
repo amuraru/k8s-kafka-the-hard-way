@@ -67,11 +67,11 @@ Renovate keeps these versions up to date:
 | [cert-manager](https://github.com/cert-manager/cert-manager/releases/tag/v1.22.0) | 1.22.0 |
 | [ZooKeeper operator](https://github.com/adobe/zookeeper-operator/releases/tag/0.2.15-adobe-20261228) | 0.2.15-adobe-20261228 |
 | ZooKeeper | 3.9.7 |
-| [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.1) | 96.11.1 (Prometheus Operator 0.96.0) |
+| [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.2) | 96.11.2 (Prometheus Operator 0.96.0) |
 | Prometheus (bundled with monitoring chart) | 3.17.0 |
 | Grafana (bundled with monitoring chart) | 13.4.1 |
 | Alertmanager (bundled with monitoring chart) | 0.35.1 |
-| [KOperator](https://github.com/adobe/koperator/releases/tag/0.34.0) | 0.34.0 |
+| [KOperator](https://github.com/adobe/koperator/releases/tag/0.35.0) | 0.35.0 |
 | KOperator metrics auth proxy | 0.23.1 |
 | [Adobe KMinion image and chart](https://github.com/adobe/kminion/releases/tag/2.4.2-adobe-20261212) | 2.4.2-adobe-20261212 |
 | [Kafka image](https://github.com/adobe/koperator/releases/tag/kafka-2.13-3.9.2-jdk21.0.13.1) | 2.13-3.9.2-jdk21.0.13.1 |
@@ -80,7 +80,7 @@ Renovate keeps these versions up to date:
 
 Kafka stays on the 3.9 release line because this tutorial uses ZooKeeper. Kafka 4.x requires a separate KRaft migration. Kubernetes 1.37.0 is the newest kind 0.33.0 image within cert-manager 1.22's [supported Kubernetes versions](https://cert-manager.io/docs/releases/). Prometheus, Grafana, and Alertmanager use the versions bundled with the pinned monitoring chart. Use Helm 4 and a kubectl client within one minor version of the cluster.
 
-ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.34.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The KOperator install command selects metrics auth proxy 0.23.1.
+ZooKeeper uses the Adobe image `3.9.7-0.2.15-adobe-20261228`. KOperator stays on its latest stable release, 0.35.0. The KafkaCluster manifest selects JMX Exporter 1.7.0 for Kafka and Cruise Control. The KOperator install command selects metrics auth proxy 0.23.1.
 
 For this constrained local setup, Kafka requests 1 GiB per broker and ZooKeeper requests 1 GiB per member. These sizes are intended for smoke tests, not the performance tests below. The kind `standard` StorageClass uses local-path storage, which ignores PVC sizes. [Enforce PVC sizes](#enforce-pvc-sizes) makes each volume stop at its requested size. The volumes still share the Docker disk, so monitor its usage too.
 
@@ -323,7 +323,7 @@ kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-oper
 
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
-helm install monitoring --namespace=default prometheus-community/kube-prometheus-stack --version 96.11.1 --set crds.enabled=false -f monitoring-values.yaml
+helm install monitoring --namespace=default prometheus-community/kube-prometheus-stack --version 96.11.2 --set crds.enabled=false -f monitoring-values.yaml
 
 ```
 
@@ -377,17 +377,17 @@ k get all -A -l release=monitoring
 kubectl create ns kafka
 
 # install CRDs first
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
-kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.34.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_cruisecontroloperations.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkaclusters.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkatopics.yaml
+kubectl apply --server-side=true -f https://raw.githubusercontent.com/adobe/koperator/0.35.0/config/base/crds/kafka.banzaicloud.io_kafkausers.yaml
 
 # install operator using OCI helm chart
 helm install kafka-operator  \
 --namespace=kafka \
 --set webhook.enabled=false \
 --set prometheusMetrics.authProxy.image.tag=v0.23.1 \
---version 0.34.0 \
+--version 0.35.0 \
 oci://ghcr.io/adobe/helm-charts/kafka-operator
 
 # Check
